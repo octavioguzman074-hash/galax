@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galaxia de Recuerdos</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+
+  <!-- Audio de fondo -->
+  <audio id="bg-music" loop preload="auto">
+    <source src="Musica/Bad Bunny ft. Bomba Estéreo - Ojitos Lindos (Video Oficial) _ Un Verano Sin Ti(M4A_128K).m4a" type="audio/mp4" />
+  </audio>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="title-area">
+      <h1 id="main-title">✨ Galaxia de Recuerdos</h1>
+      <p id="subtitle">Arrastra · Rueda para zoom · Clic en foto o video</p>
+    </div>
+    <div id="controls">
+      <button class="btn" id="btn-add-photo">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        Fotos
+        <input type="file" id="file-input-photo" accept="image/*" multiple />
+      </button>
+      <button class="btn" id="btn-add-video">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M2 2.5l10 4.5-10 4.5V2.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        Videos
+        <input type="file" id="file-input-video" accept="video/*" multiple />
+      </button>
+      <button class="btn" id="btn-reset">↺ Reset</button>
+      <button class="btn" id="btn-toggle-orbit">⏸ Pausar</button>
+      <!-- Botón música -->
+      <button class="btn btn-music" id="btn-music" title="Música">
+        <span id="music-icon">🎵</span>
+        <span id="music-label">Música</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Panel detalle -->
+  <div id="photo-panel">
+    <button id="panel-close">✕</button>
+
+    <div id="panel-img-wrap">
+      <img id="panel-img" src="" alt="Recuerdo" />
+    </div>
+
+    <div id="panel-video-wrap">
+      <video id="panel-video" controls playsinline></video>
+    </div>
+
+    <div id="panel-info">
+      <input id="panel-label" type="text" placeholder="Nombre del recuerdo..." maxlength="120" />
+      <textarea id="panel-date" placeholder="Descripción o fecha..." rows="4"></textarea>
+      <div id="panel-actions">
+        <button id="panel-delete">🗑️ Eliminar</button>
+        <button id="panel-save">💾 Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tooltip -->
+  <div id="tooltip"></div>
+
+  <!-- Stats -->
+  <div id="stats-bar">
+    <span id="stat-count">0 recuerdos</span>
+    <span id="stat-fps">— fps</span>
+  </div>
+
+  <!-- Toast "Toca para activar música" en móvil -->
+  <div id="music-toast">🎵 Toca aquí para activar la música</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="app.js"></script>
+
+  <script>
+    (function() {
+      var audio     = document.getElementById('bg-music');
+      var btn       = document.getElementById('btn-music');
+      var icon      = document.getElementById('music-icon');
+      var label     = document.getElementById('music-label');
+      var toast     = document.getElementById('music-toast');
+      var playing   = false;
+
+      function setPlaying(on) {
+        playing = on;
+        icon.textContent  = on ? '🔊' : '🔇';
+        label.textContent = on ? 'Silenciar' : 'Música';
+        btn.classList.toggle('music-on', on);
+        if (on) { audio.play().catch(function(){}); }
+        else    { audio.pause(); }
+      }
+
+      // Intento de autoplay al cargar
+      audio.volume = 0.55;
+      var autoplayPromise = audio.play();
+      if (autoplayPromise !== undefined) {
+        autoplayPromise.then(function() {
+          // Autoplay OK (escritorio o si el usuario ya interactuó)
+          playing = true;
+          icon.textContent  = '🔊';
+          label.textContent = 'Silenciar';
+          btn.classList.add('music-on');
+          toast.style.display = 'none';
+        }).catch(function() {
+          // Bloqueado (móvil) — mostrar toast
+          playing = false;
+          toast.classList.add('show');
+          // Un toque en cualquier parte activa la música
+          function firstTouch() {
+            audio.play().catch(function(){});
+            setPlaying(true);
+            toast.classList.remove('show');
+            document.removeEventListener('touchstart', firstTouch);
+            document.removeEventListener('click', firstTouch);
+          }
+          document.addEventListener('touchstart', firstTouch, { once: true });
+          document.addEventListener('click',      firstTouch, { once: true });
+        });
+      }
+
+      // Botón manual
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        setPlaying(!playing);
+        toast.classList.remove('show');
+      });
+    })();
+  </script>
+</body>
+</html>
